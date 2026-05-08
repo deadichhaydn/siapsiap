@@ -1,0 +1,1626 @@
+<!doctype html>
+<html lang="id" class="h-full">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SIAP LATANJA - Dashboard Laporan</title>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="/_sdk/data_sdk.js"></script>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&family=Playfair+Display:wght@700;900&display=swap" rel="stylesheet">
+  <style>
+    * { font-family: 'Poppins', sans-serif; }
+    html, body { height: 100%; margin: 0; background: #f8f9fa; }
+
+    /* ===== LOGIN PAGE STYLES ===== */
+    .login-bg {
+      background: #0a0f1e;
+      position: relative;
+      overflow-y: auto;
+      overflow-x: hidden;
+      min-height: 100%;
+    }
+    .login-bg::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: 
+        radial-gradient(ellipse at 20% 50%, rgba(13,71,161,0.4) 0%, transparent 60%),
+        radial-gradient(ellipse at 80% 20%, rgba(255,111,0,0.25) 0%, transparent 50%),
+        radial-gradient(ellipse at 60% 80%, rgba(21,101,192,0.3) 0%, transparent 55%);
+    }
+    .grid-lines {
+      position: absolute;
+      inset: 0;
+      background-image: 
+        linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+      background-size: 60px 60px;
+    }
+    .login-card {
+      background: rgba(255,255,255,0.04);
+      backdrop-filter: blur(24px);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 24px;
+      box-shadow: 0 32px 80px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.1);
+    }
+    .input-dark {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.12);
+      color: #fff;
+      border-radius: 12px;
+      transition: all 0.3s ease;
+    }
+    .input-dark::placeholder { color: rgba(255,255,255,0.35); }
+    .input-dark:focus {
+      background: rgba(255,255,255,0.1);
+      border-color: rgba(255,111,0,0.6);
+      box-shadow: 0 0 0 3px rgba(255,111,0,0.15);
+      outline: none;
+    }
+    .btn-login {
+      background: linear-gradient(135deg, #FF6F00, #FF8F00);
+      border: none;
+      border-radius: 12px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      transition: all 0.3s ease;
+      box-shadow: 0 4px 20px rgba(255,111,0,0.4);
+    }
+    .btn-login:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 30px rgba(255,111,0,0.5);
+    }
+    .btn-login:active { transform: translateY(0); }
+    .role-card {
+      background: rgba(255,255,255,0.05);
+      border: 1.5px solid rgba(255,255,255,0.1);
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      color: rgba(255,255,255,0.7);
+    }
+    .role-card:hover {
+      background: rgba(255,255,255,0.08);
+      border-color: rgba(255,111,0,0.4);
+    }
+    .role-card.selected {
+      background: rgba(255,111,0,0.15);
+      border-color: #FF6F00;
+      color: #fff;
+      box-shadow: 0 0 20px rgba(255,111,0,0.2);
+    }
+    .floating-orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(80px);
+      animation: orbFloat 8s ease-in-out infinite;
+      pointer-events: none;
+    }
+    @keyframes orbFloat {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-30px) scale(1.05); }
+    }
+    .logo-ring {
+      animation: logoSpin 20s linear infinite;
+    }
+    @keyframes logoSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .typing-text::after {
+      content: '|';
+      animation: blink 1s step-end infinite;
+      color: #FF6F00;
+    }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+    .login-entry { animation: loginEntry 0.7s cubic-bezier(0.16,1,0.3,1) forwards; opacity: 0; transform: translateY(30px); }
+    @keyframes loginEntry { to { opacity:1; transform:translateY(0); } }
+    .stagger-1 { animation-delay: 0.1s; }
+    .stagger-2 { animation-delay: 0.2s; }
+    .stagger-3 { animation-delay: 0.3s; }
+    .stagger-4 { animation-delay: 0.4s; }
+    .stagger-5 { animation-delay: 0.5s; }
+
+    /* ===== DASHBOARD STYLES ===== */
+    .sidebar-transition { transition: all 0.3s cubic-bezier(0.4,0,0.2,1); }
+    .fade-in { animation: fadeIn 0.4s ease-in-out; }
+    @keyframes fadeIn { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+    @keyframes slideIn { from{opacity:0;transform:translateX(400px)} to{opacity:1;transform:translateX(0)} }
+    .animate-slideIn { animation: slideIn 0.4s ease-out; }
+    .hover-lift { transition: all 0.2s ease; }
+    .hover-lift:hover { transform: translateY(-2px); box-shadow: 0 8px 16px rgba(13,71,161,0.15); }
+    .modal-overlay { animation: modalSlide 0.3s ease; }
+    @keyframes modalSlide { from{opacity:0;transform:scale(0.95)} to{opacity:1;transform:scale(1)} }
+    .search-focus { box-shadow: 0 0 0 3px rgba(13,71,161,0.1); }
+    input:focus { outline: none; }
+    textarea { resize: vertical; }
+    .btn-primary { background: linear-gradient(135deg,#0D47A1 0%,#1565C0 100%); }
+    .btn-primary:hover { background: linear-gradient(135deg,#0D3A7A 0%,#0F4A8E 100%); }
+    .btn-secondary { background: linear-gradient(135deg,#FF6F00 0%,#FF8F00 100%); }
+    .btn-secondary:hover { background: linear-gradient(135deg,#E55100 0%,#E65100 100%); }
+    .card-shadow { box-shadow: 0 2px 8px rgba(0,0,0,0.08); transition: all 0.3s ease; }
+    .card-shadow:hover { box-shadow: 0 8px 24px rgba(0,0,0,0.12); }
+    @media (max-width:768px) { .sidebar-hidden { transform: translateX(-100%); } }
+
+    /* ===== PDF DOWNLOAD BUTTON ===== */
+    .btn-pdf {
+      background: linear-gradient(135deg, #D32F2F, #E53935);
+      box-shadow: 0 4px 15px rgba(211,47,47,0.35);
+      transition: all 0.3s ease;
+    }
+    .btn-pdf:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 25px rgba(211,47,47,0.45);
+    }
+    .btn-word {
+      background: linear-gradient(135deg, #1565C0, #1976D2);
+      box-shadow: 0 4px 15px rgba(21,101,192,0.35);
+      transition: all 0.3s ease;
+    }
+    .btn-word:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 25px rgba(21,101,192,0.45);
+    }
+
+    /* Download progress */
+    .download-progress {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1a1a2e;
+      color: white;
+      padding: 14px 28px;
+      border-radius: 50px;
+      font-size: 14px;
+      font-weight: 600;
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.4);
+      animation: slideUp 0.3s ease;
+    }
+    @keyframes slideUp { from{opacity:0;transform:translate(-50%,20px)} to{opacity:1;transform:translate(-50%,0)} }
+    .spinner {
+      width: 18px; height: 18px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: #FF6F00;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Animated particles on login */
+    .particle {
+      position: absolute;
+      border-radius: 50%;
+      pointer-events: none;
+      animation: particleDrift linear infinite;
+    }
+    @keyframes particleDrift {
+      0% { transform: translateY(100vh) rotate(0deg); opacity: 0; }
+      10% { opacity: 1; }
+      90% { opacity: 1; }
+      100% { transform: translateY(-100px) rotate(720deg); opacity: 0; }
+    }
+  </style>
+</head>
+<body class="h-full bg-gray-50">
+<div id="app" class="h-full flex flex-col">
+
+  <!-- ===== LOGIN SCREEN ===== -->
+  <div id="login-screen" class="login-bg w-full relative" style="min-height:100vh;">
+    <div class="grid-lines" style="position:fixed;inset:0;pointer-events:none;z-index:0;"></div>
+    <!-- Floating orbs (fixed so they stay during scroll) -->
+    <div class="floating-orb" style="position:fixed;width:400px;height:400px;background:rgba(13,71,161,0.25);top:-100px;left:-100px;animation-delay:0s;z-index:0;"></div>
+    <div class="floating-orb" style="position:fixed;width:300px;height:300px;background:rgba(255,111,0,0.2);bottom:-80px;right:-80px;animation-delay:3s;z-index:0;"></div>
+    <div class="floating-orb" style="position:fixed;width:200px;height:200px;background:rgba(21,101,192,0.2);top:40%;right:20%;animation-delay:6s;z-index:0;"></div>
+    <!-- Particles container -->
+    <div id="particles-container" style="position:fixed;inset:0;pointer-events:none;z-index:0;"></div>
+
+    <div class="relative z-10 flex flex-col items-center justify-start py-10 px-4" style="min-height:100vh;">
+    <div class="w-full max-w-md">
+      <!-- Logo area -->
+      <div class="text-center mb-8 login-entry stagger-1">
+        <!-- Logo bulat besar dengan efek glow -->
+        <div class="flex justify-center mb-6">
+          <div class="relative inline-flex items-center justify-center">
+            <!-- Glow background -->
+            <div style="position:absolute;width:180px;height:180px;border-radius:50%;background:radial-gradient(circle,rgba(218,165,32,0.25) 0%,transparent 70%);"></div>
+            <!-- Spinning ring luar -->
+            <div class="logo-ring" style="position:absolute;width:168px;height:168px;border-radius:50%;border:1.5px dashed rgba(218,165,32,0.35);"></div>
+            <!-- Ring tengah counter-spin -->
+            <div style="position:absolute;width:150px;height:150px;border-radius:50%;border:1px solid rgba(255,255,255,0.1);animation:logoSpin 18s linear infinite reverse;"></div>
+            <!-- Logo image — bulat, ukuran besar, tanpa background box -->
+            <div style="position:relative;width:130px;height:130px;border-radius:50%;overflow:hidden;box-shadow:0 0 40px rgba(218,165,32,0.3),0 8px 32px rgba(0,0,0,0.6);border:2px solid rgba(218,165,32,0.3);">
+              <img
+                id="main-logo"
+                src="https://upload.wikimedia.org/wikipedia/commons/0/00/Logo_Kementrian_Imigrasi_dan_Pemasyarakatan_%282024%29.png"
+                alt="Logo Kementerian Imigrasi dan Pemasyarakatan"
+                style="width:130px;height:130px;object-fit:cover;display:block;"
+                onerror="this.style.display='none';document.getElementById('logo-fallback').style.display='flex';">
+              <div id="logo-fallback" style="display:none;width:100%;height:100%;align-items:center;justify-content:center;background:linear-gradient(135deg,#0D47A1,#1565C0);">
+                <i data-lucide="shield" style="width:52px;height:52px;color:#FFD700;"></i>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Nama kementerian kecil di atas judul -->
+        <p class="text-xs font-medium mb-3 tracking-widest uppercase" style="color:rgba(218,165,32,0.8);letter-spacing:2px;">Kementerian Imigrasi &amp; Pemasyarakatan RI</p>
+
+        <h1 class="text-4xl font-black text-white tracking-tight" style="font-family:'Playfair Display',serif;text-shadow:0 0 40px rgba(255,111,0,0.3);">SIAP LATANJA</h1>
+        <p class="text-sm text-blue-200/70 mt-2 font-light tracking-wide">Sekumpulan Informasi Atensi Pimpinan<br>Lapas Tanjung Raja</p>
+      </div>
+
+      <!-- Login Card -->
+      <div class="login-card p-8 login-entry stagger-2">
+        <div class="mb-7">
+          <h2 class="text-xl font-bold text-white mb-1">Selamat Datang 👋</h2>
+          <p class="text-sm text-white/40">Masuk untuk melanjutkan ke dashboard</p>
+        </div>
+
+        <form id="login-form" onsubmit="handleLogin(event)" class="space-y-5">
+          <!-- Email -->
+          <div class="login-entry stagger-3">
+            <label class="block text-xs font-semibold text-white/60 mb-2 uppercase tracking-wider">Email</label>
+            <div class="relative">
+              <svg class="absolute left-4 top-3.5 text-white/30" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
+              </svg>
+              <input id="login-email" type="email" placeholder="nama@siap.com"
+                class="input-dark w-full pl-11 pr-4 py-3 text-sm">
+            </div>
+          </div>
+
+          <!-- Password -->
+          <div class="login-entry stagger-3">
+            <label class="block text-xs font-semibold text-white/60 mb-2 uppercase tracking-wider">Password</label>
+            <div class="relative">
+              <svg class="absolute left-4 top-3.5 text-white/30" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+              </svg>
+              <input id="login-password" type="password" placeholder="••••••••"
+                class="input-dark w-full pl-11 pr-12 py-3 text-sm">
+              <button type="button" id="toggle-pw" onclick="togglePasswordVisibility()"
+                class="absolute right-4 top-3.5 text-white/30 hover:text-white/70 transition">
+                <svg id="pw-eye" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Role -->
+          <div class="login-entry stagger-4">
+            <label class="block text-xs font-semibold text-white/60 mb-3 uppercase tracking-wider">Login Sebagai</label>
+            <div class="grid grid-cols-2 gap-3">
+              <label class="role-card selected flex items-center gap-3 p-3.5 cursor-pointer" id="role-admin-card">
+                <div class="w-8 h-8 bg-orange-500/20 rounded-lg flex items-center justify-center">
+                  <i data-lucide="shield-check" style="width:16px;height:16px;color:#FF6F00;"></i>
+                </div>
+                <div>
+                  <input type="radio" name="login-role" value="admin" checked class="hidden">
+                  <span class="text-sm font-semibold block">Admin</span>
+                  <span class="text-xs opacity-60">Full Access</span>
+                </div>
+              </label>
+              <label class="role-card flex items-center gap-3 p-3.5 cursor-pointer" id="role-user-card">
+                <div class="w-8 h-8 bg-blue-500/20 rounded-lg flex items-center justify-center">
+                  <i data-lucide="user" style="width:16px;height:16px;color:#42A5F5;"></i>
+                </div>
+                <div>
+                  <input type="radio" name="login-role" value="user" class="hidden">
+                  <span class="text-sm font-semibold block">User</span>
+                  <span class="text-xs opacity-60">Limited Access</span>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <!-- Submit -->
+          <div class="login-entry stagger-5 pt-2">
+            <button type="submit" class="btn-login w-full text-white font-bold py-3.5 text-sm flex items-center justify-center gap-2">
+              <i data-lucide="log-in" style="width:18px;height:18px;"></i>
+              Masuk ke Dashboard
+            </button>
+          </div>
+        </form>
+
+        <div class="mt-6 pt-6 border-t border-white/10 text-center login-entry stagger-5">
+          <p class="text-sm text-white/40 mb-3">Belum punya akun?</p>
+          <button type="button" onclick="toggleRegisterForm()"
+            class="text-orange-400 hover:text-orange-300 font-bold text-sm transition flex items-center gap-1 mx-auto">
+            <i data-lucide="user-plus" style="width:14px;height:14px;"></i>
+            Daftar Sekarang
+          </button>
+        </div>
+      </div>
+
+      <!-- Footer -->
+      <p class="text-center text-white/20 text-xs mt-6 pb-4 login-entry stagger-5">
+        © 2025 LAPAS Kelas IIA Tanjung Raja · Kementerian Imigrasi & Pemasyarakatan
+      </p>
+    </div>
+    </div><!-- end inner flex wrapper -->
+  </div><!-- end login-screen -->
+
+  <!-- ===== REGISTER MODAL ===== -->
+  <div id="register-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+    <div class="login-card w-full max-w-md modal-overlay" style="background:rgba(15,20,40,0.95);">
+      <div class="p-8">
+        <div class="flex items-center gap-3 mb-7">
+          <button type="button" onclick="toggleRegisterForm()"
+            class="w-9 h-9 bg-white/10 hover:bg-white/20 rounded-lg flex items-center justify-center transition text-white">
+            <i data-lucide="arrow-left" style="width:16px;height:16px;"></i>
+          </button>
+          <div>
+            <h2 class="text-xl font-bold text-white">Buat Akun Baru</h2>
+            <p class="text-sm text-white/40">Daftar untuk SIAP LATANJA</p>
+          </div>
+        </div>
+        <form id="register-form" onsubmit="handleRegister(event)" class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-white/60 mb-2 uppercase tracking-wider">Nama Lengkap</label>
+            <div class="relative">
+              <i data-lucide="user" style="width:16px;height:16px;" class="absolute left-4 top-3.5 text-white/30"></i>
+              <input id="register-name" type="text" placeholder="Nama lengkap Anda" class="input-dark w-full pl-11 pr-4 py-3 text-sm" required>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-white/60 mb-2 uppercase tracking-wider">Email</label>
+            <div class="relative">
+              <i data-lucide="mail" style="width:16px;height:16px;" class="absolute left-4 top-3.5 text-white/30"></i>
+              <input id="register-email" type="email" placeholder="email@siap.com" class="input-dark w-full pl-11 pr-4 py-3 text-sm" required>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-white/60 mb-2 uppercase tracking-wider">Password</label>
+            <div class="relative">
+              <i data-lucide="lock" style="width:16px;height:16px;" class="absolute left-4 top-3.5 text-white/30"></i>
+              <input id="register-password" type="password" placeholder="Minimal 6 karakter" class="input-dark w-full pl-11 pr-4 py-3 text-sm" required minlength="6">
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-white/60 mb-2 uppercase tracking-wider">Konfirmasi Password</label>
+            <div class="relative">
+              <i data-lucide="lock" style="width:16px;height:16px;" class="absolute left-4 top-3.5 text-white/30"></i>
+              <input id="register-confirm" type="password" placeholder="Ulangi password" class="input-dark w-full pl-11 pr-4 py-3 text-sm" required>
+            </div>
+          </div>
+          <button type="submit" class="btn-login w-full text-white font-bold py-3.5 text-sm flex items-center justify-center gap-2 mt-2">
+            <i data-lucide="user-plus" style="width:18px;height:18px;"></i>
+            Daftar Sekarang
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== MAIN DASHBOARD ===== -->
+  <div id="main-dashboard" class="hidden w-full h-full flex">
+    <aside id="sidebar" class="w-64 bg-gradient-to-b from-blue-900 to-blue-800 text-white shadow-xl sidebar-transition md:static fixed left-0 top-0 h-full z-40 flex flex-col">
+      <div class="p-6 border-b border-blue-700">
+        <div class="flex items-center gap-3 justify-between">
+          <div class="flex items-center gap-3 flex-1">
+            <div class="w-10 h-10 bg-orange-500 rounded-lg flex items-center justify-center"><i data-lucide="file-text" style="width:20px;height:20px;color:white;"></i></div>
+            <div>
+              <h2 class="text-lg font-bold leading-tight">SIAP</h2>
+              <p class="text-xs text-blue-200">LATANJA</p>
+            </div>
+          </div>
+          <div id="digital-clock" class="text-sm font-bold text-orange-300 text-right">
+            <div id="clock-time" style="font-size:16px;font-weight:700;">00:00:00</div>
+            <div id="clock-date" style="font-size:11px;color:#93c5fd;margin-top:2px;">Senin</div>
+          </div>
+        </div>
+      </div>
+      <nav class="flex-1 p-4 space-y-2 overflow-y-auto">
+        <button onclick="switchDashboardTab('overview')" class="sidebar-menu-item w-full flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-blue-700 transition text-blue-100 hover:text-white active"><i data-lucide="bar-chart-3" style="width:18px;height:18px;"></i><span class="text-sm font-medium">Dashboard</span></button>
+        <button onclick="switchDashboardTab('reports')" class="sidebar-menu-item w-full flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-blue-700 transition text-blue-100 hover:text-white"><i data-lucide="file-text" style="width:18px;height:18px;"></i><span class="text-sm font-medium">Laporan</span></button>
+        <button onclick="switchDashboardTab('archive')" class="sidebar-menu-item w-full flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-blue-700 transition text-blue-100 hover:text-white"><i data-lucide="archive" style="width:18px;height:18px;"></i><span class="text-sm font-medium">Arsip</span></button>
+        <button onclick="switchDashboardTab('create')" class="sidebar-menu-item w-full flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-blue-700 transition text-blue-100 hover:text-white"><i data-lucide="plus-circle" style="width:18px;height:18px;"></i><span class="text-sm font-medium">Buat Laporan</span></button>
+      </nav>
+      <div class="p-4 border-t border-blue-700">
+        <div class="flex items-center gap-3 mb-4 pb-4 border-b border-blue-700">
+          <div class="w-10 h-10 bg-orange-500 rounded-full flex items-center justify-center text-white font-bold text-sm"><span id="user-avatar">A</span></div>
+          <div class="text-xs">
+            <p class="font-semibold text-white" id="user-name">Admin User</p>
+            <p class="text-blue-200" id="user-role">Admin</p>
+          </div>
+        </div>
+        <button onclick="handleLogout()" class="w-full flex items-center justify-center gap-2 px-4 py-2 bg-red-500/20 hover:bg-red-500/30 rounded-lg text-red-200 hover:text-red-100 transition text-sm font-medium"><i data-lucide="log-out" style="width:16px;height:16px;"></i>Logout</button>
+      </div>
+    </aside>
+    <button id="sidebar-toggle" class="md:hidden fixed top-6 left-4 z-50 p-2 bg-blue-900 text-white rounded-lg hover:bg-blue-800 transition"><i data-lucide="menu" style="width:24px;height:24px;"></i></button>
+
+    <main class="flex-1 overflow-auto">
+      <header class="bg-white border-b border-gray-200 shadow-sm sticky top-0 z-30">
+        <div class="p-4 md:p-6 flex items-center justify-between gap-4">
+          <div class="hidden md:block text-gray-600">
+            <p class="text-sm font-medium text-gray-900" id="nav-title">Dashboard</p>
+            <p class="text-xs text-gray-500 mt-1" id="nav-subtitle">Kelola laporan atensi pimpinan Anda</p>
+          </div>
+          <div class="flex-1 max-w-md">
+            <div class="relative"><i data-lucide="search" style="width:18px;height:18px;" class="absolute left-3 top-3 text-gray-400"></i><input id="global-search" type="text" placeholder="Cari laporan..." class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:border-blue-600 transition text-sm"></div>
+          </div>
+          <div class="flex items-center gap-3">
+            <button class="p-2 hover:bg-gray-100 rounded-lg transition" onclick="showNotifications()"><i data-lucide="bell" style="width:20px;height:20px;color:#666;"></i></button>
+            <div class="w-10 h-10 bg-gradient-to-br from-blue-600 to-orange-500 rounded-full flex items-center justify-center text-white font-bold cursor-pointer" id="profile-avatar">A</div>
+          </div>
+        </div>
+      </header>
+
+      <div class="p-4 md:p-6 space-y-6">
+        <!-- Overview Tab -->
+        <div id="tab-overview" class="tab-content fade-in">
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+            <div class="bg-white rounded-xl p-6 card-shadow hover-lift">
+              <div class="flex items-center justify-between">
+                <div><p class="text-sm text-gray-500 font-medium">Total Laporan</p><p class="text-3xl font-bold text-gray-900 mt-2" id="stat-total">0</p><p class="text-xs text-gray-400 mt-2">Bulan ini: <span id="stat-monthly">0</span></p></div>
+                <div class="w-14 h-14 bg-blue-100 rounded-xl flex items-center justify-center"><i data-lucide="file-text" style="width:24px;height:24px;color:#0D47A1;"></i></div>
+              </div>
+            </div>
+            <div class="bg-white rounded-xl p-6 card-shadow hover-lift">
+              <div class="flex items-center justify-between">
+                <div><p class="text-sm text-gray-500 font-medium">Draft</p><p class="text-3xl font-bold text-amber-600 mt-2" id="stat-draft">0</p><p class="text-xs text-gray-400 mt-2">Menunggu final</p></div>
+                <div class="w-14 h-14 bg-amber-100 rounded-xl flex items-center justify-center"><i data-lucide="clock" style="width:24px;height:24px;color:#D97706;"></i></div>
+              </div>
+            </div>
+            <div class="bg-white rounded-xl p-6 card-shadow hover-lift">
+              <div class="flex items-center justify-between">
+                <div><p class="text-sm text-gray-500 font-medium">Final</p><p class="text-3xl font-bold text-emerald-600 mt-2" id="stat-final">0</p><p class="text-xs text-gray-400 mt-2">Telah difinalisasi</p></div>
+                <div class="w-14 h-14 bg-emerald-100 rounded-xl flex items-center justify-center"><i data-lucide="check-circle" style="width:24px;height:24px;color:#059669;"></i></div>
+              </div>
+            </div>
+            <div class="bg-white rounded-xl p-6 card-shadow hover-lift">
+              <div class="flex items-center justify-between">
+                <div><p class="text-sm text-gray-500 font-medium">Petugas Aktif</p><p class="text-3xl font-bold text-orange-600 mt-2" id="stat-officers">0</p><p class="text-xs text-gray-400 mt-2">Membuat laporan</p></div>
+                <div class="w-14 h-14 bg-orange-100 rounded-xl flex items-center justify-center"><i data-lucide="users" style="width:24px;height:24px;color:#FF6F00;"></i></div>
+              </div>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="lg:col-span-2 bg-white rounded-xl p-6 card-shadow">
+              <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-bold text-gray-900">Laporan per Hari (30 Hari)</h3>
+                <select id="chart-period" class="text-sm px-3 py-1 border border-gray-300 rounded-lg focus:border-blue-600" onchange="updateCharts()"><option value="7">7 Hari</option><option value="30" selected>30 Hari</option><option value="90">90 Hari</option></select>
+              </div>
+              <div id="activity-chart" class="h-64 flex items-end gap-1 overflow-x-auto pb-4"></div>
+            </div>
+            <div class="bg-white rounded-xl p-6 card-shadow">
+              <h3 class="text-lg font-bold text-gray-900 mb-4">Distribusi Status</h3>
+              <div id="status-chart" class="space-y-3">
+                <div class="flex items-center justify-between"><div class="flex items-center gap-2"><div class="w-3 h-3 bg-amber-500 rounded-full"></div><span class="text-sm text-gray-600">Draft</span></div><span class="text-sm font-bold text-gray-900" id="pie-draft">0</span></div>
+                <div class="flex items-center justify-between"><div class="flex items-center gap-2"><div class="w-3 h-3 bg-emerald-500 rounded-full"></div><span class="text-sm text-gray-600">Final</span></div><span class="text-sm font-bold text-gray-900" id="pie-final">0</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Reports Tab -->
+        <div id="tab-reports" class="tab-content hidden fade-in">
+          <div class="bg-white rounded-xl shadow-md card-shadow overflow-hidden">
+            <div class="px-6 py-4 border-b border-gray-200 bg-gray-50 flex items-center justify-between">
+              <h3 class="text-lg font-bold text-gray-900">Daftar Laporan</h3>
+              <button onclick="switchDashboardTab('create')" class="flex items-center gap-2 px-4 py-2 btn-secondary text-white rounded-lg hover:shadow-lg transition text-sm font-medium"><i data-lucide="plus" style="width:16px;height:16px;"></i>Buat Baru</button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm">
+                <thead class="bg-gray-50 border-b border-gray-200">
+                  <tr>
+                    <th class="px-6 py-3 text-left font-semibold text-gray-700">Tanggal</th>
+                    <th class="px-6 py-3 text-left font-semibold text-gray-700">Petugas</th>
+                    <th class="px-6 py-3 text-left font-semibold text-gray-700">Status</th>
+                    <th class="px-6 py-3 text-left font-semibold text-gray-700">Peristiwa</th>
+                    <th class="px-6 py-3 text-center font-semibold text-gray-700">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="reports-table-body" class="divide-y divide-gray-200">
+                  <tr><td colspan="5" class="px-6 py-8 text-center text-gray-500"><i data-lucide="inbox" style="width:32px;height:32px;" class="mx-auto mb-2 opacity-50"></i><p>Belum ada laporan</p></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Archive Tab -->
+        <div id="tab-archive" class="tab-content hidden fade-in">
+          <div class="bg-white rounded-xl shadow-md card-shadow overflow-hidden">
+            <div class="px-6 py-4 border-b border-gray-200 bg-gray-50 flex items-center justify-between">
+              <h3 class="text-lg font-bold text-gray-900">Laporan Terarsip</h3>
+              <div class="text-sm text-gray-600" id="archive-count">(0 laporan)</div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm">
+                <thead class="bg-gray-50 border-b border-gray-200">
+                  <tr>
+                    <th class="px-6 py-3 text-left font-semibold text-gray-700">Tanggal</th>
+                    <th class="px-6 py-3 text-left font-semibold text-gray-700">Petugas</th>
+                    <th class="px-6 py-3 text-left font-semibold text-gray-700">Status</th>
+                    <th class="px-6 py-3 text-left font-semibold text-gray-700">Peristiwa</th>
+                    <th class="px-6 py-3 text-center font-semibold text-gray-700">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="archive-table-body" class="divide-y divide-gray-200">
+                  <tr><td colspan="5" class="px-6 py-8 text-center text-gray-500"><i data-lucide="inbox" style="width:32px;height:32px;" class="mx-auto mb-2 opacity-50"></i><p>Belum ada laporan terarsip</p></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Create Tab -->
+        <div id="tab-create" class="tab-content hidden fade-in">
+          <div class="max-w-4xl">
+            <form id="report-form" class="bg-white rounded-xl shadow-md card-shadow p-6 space-y-6" onsubmit="handleCreateReport(event)">
+              <div class="pb-4 border-b border-gray-200">
+                <h2 class="text-2xl font-bold text-gray-900 flex items-center gap-2"><i data-lucide="file-plus" style="width:24px;height:24px;color:#FF6F00;"></i>Buat Laporan Baru</h2>
+                <p class="text-sm text-gray-500 mt-1">Isi informasi laporan atensi pimpinan dengan lengkap</p>
+              </div>
+              <div class="space-y-4">
+                <h3 class="text-sm font-bold text-gray-900">📅 Tanggal & Waktu</h3>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div><label class="block text-sm font-medium text-gray-700 mb-2">Hari</label><input id="f-day" type="text" readonly class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-gray-50 text-gray-600"></div>
+                  <div><label class="block text-sm font-medium text-gray-700 mb-2">Tanggal</label><input id="f-date" type="date" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:border-blue-600"></div>
+                  <div><label class="block text-sm font-medium text-gray-700 mb-2">Waktu Mulai</label><input id="f-time-start" type="time" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:border-blue-600"></div>
+                </div>
+              </div>
+              <div class="space-y-4">
+                <h3 class="text-sm font-bold text-gray-900">👨‍💼 Data Petugas</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div><label class="block text-sm font-medium text-gray-700 mb-2">Nama Petugas</label><input id="f-officer" type="text" placeholder="Masukkan nama lengkap" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:border-blue-600"></div>
+                  <div><label class="block text-sm font-medium text-gray-700 mb-2">Jabatan / Pangkat</label><input id="f-rank" type="text" placeholder="Contoh: Karupam" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:border-blue-600"></div>
+                </div>
+              </div>
+              <div class="space-y-4">
+                <h3 class="text-sm font-bold text-gray-900">📝 Isi Laporan</h3>
+                <div>
+                  <div class="flex items-center justify-between mb-2"><label class="block text-sm font-medium text-gray-700">I. Peristiwa / Kejadian</label><button type="button" onclick="autoFillSection('peristiwa')" class="text-xs px-2 py-1 bg-orange-100 text-orange-600 rounded hover:bg-orange-200 transition">✨ Auto-fill</button></div>
+                  <textarea id="f-peristiwa" rows="3" placeholder="Tuliskan ringkasan peristiwa..." class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:border-blue-600"></textarea>
+                </div>
+                <div><label class="block text-sm font-medium text-gray-700 mb-2">II. Uraian Peristiwa / Kejadian</label><textarea id="f-uraian" rows="6" placeholder="Tuliskan uraian lengkap kegiatan..." class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:border-blue-600"></textarea></div>
+                <div>
+                  <div class="flex items-center justify-between mb-2"><label class="block text-sm font-medium text-gray-700">Hasil Kegiatan</label><button type="button" onclick="autoFillSection('hasil')" class="text-xs px-2 py-1 bg-orange-100 text-orange-600 rounded hover:bg-orange-200 transition">✨ Auto-fill</button></div>
+                  <textarea id="f-hasil" rows="3" placeholder="Tuliskan hasil kegiatan..." class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:border-blue-600"></textarea>
+                </div>
+                <div>
+                  <div class="flex items-center justify-between mb-2"><label class="block text-sm font-medium text-gray-700">III. Tindak Lanjut</label><button type="button" onclick="autoFillSection('tindak_lanjut')" class="text-xs px-2 py-1 bg-orange-100 text-orange-600 rounded hover:bg-orange-200 transition">✨ Auto-fill</button></div>
+                  <textarea id="f-tindaklanjut" rows="3" placeholder="Tuliskan tindak lanjut..." class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:border-blue-600"></textarea>
+                </div>
+              </div>
+              <div class="space-y-4 pt-4 border-t border-gray-200">
+                <h3 class="text-sm font-bold text-gray-900">✍️ Tanda Tangan</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div><label class="block text-sm font-medium text-gray-700 mb-2">Tempat</label><input id="f-sig-location" type="text" value="Tanjung Raja" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:border-blue-600"></div>
+                  <div><label class="block text-sm font-medium text-gray-700 mb-2">Tanggal Tanda Tangan</label><input id="f-sig-date" type="date" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:border-blue-600"></div>
+                </div>
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-2">Nama Kepala</label>
+                  <div class="flex gap-2">
+                    <input id="f-chief-name" type="text" placeholder="YHOGA ADITYA RUSWANTO, A.Md.IP., S.H., M.Hum" class="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:border-blue-600">
+                    <button type="button" onclick="autoFillChiefName()" class="px-4 py-2 btn-secondary text-white rounded-lg hover:shadow-lg transition font-medium flex items-center gap-2"><i data-lucide="copy" style="width:18px;height:18px;"></i>Isi</button>
+                  </div>
+                </div>
+              </div>
+              <div class="flex gap-3 pt-4 border-t border-gray-200">
+                <button type="submit" class="flex-1 btn-primary text-white font-semibold py-3 rounded-lg hover:shadow-lg transition flex items-center justify-center gap-2"><i data-lucide="save" style="width:18px;height:18px;"></i>Simpan Laporan</button>
+                <button type="button" onclick="resetReportForm()" class="px-6 py-3 border border-gray-300 text-gray-700 font-semibold rounded-lg hover:bg-gray-50 transition">Reset</button>
+                <button type="button" onclick="previewReport()" class="px-6 py-3 btn-secondary text-white font-semibold rounded-lg hover:shadow-lg transition flex items-center gap-2"><i data-lucide="eye" style="width:18px;height:18px;"></i>Preview</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- Validation Modal -->
+<div id="validation-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40">
+  <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm modal-overlay">
+    <div class="p-6">
+      <div class="flex items-start gap-4">
+        <div class="flex-shrink-0"><div class="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center"><i data-lucide="alert-circle" style="width:24px;height:24px;color:#DC2626;"></i></div></div>
+        <div class="flex-1"><h3 class="text-lg font-bold text-gray-900 mb-1" id="validation-title">Validasi Gagal</h3><p class="text-sm text-gray-600" id="validation-message">Pesan error</p></div>
+      </div>
+    </div>
+    <div class="border-t border-gray-200 p-6 flex justify-end">
+      <button onclick="closeValidationModal()" class="px-6 py-2 btn-primary text-white font-semibold rounded-lg hover:shadow-lg transition">Mengerti</button>
+    </div>
+  </div>
+</div>
+
+<!-- Preview Modal - Enhanced with Download -->
+<div id="preview-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+  <div class="bg-white rounded-2xl shadow-2xl w-full max-w-3xl max-h-[90vh] overflow-auto modal-overlay">
+    <div class="sticky top-0 bg-white border-b border-gray-200 p-5 flex items-center justify-between z-10">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center"><i data-lucide="file-text" style="width:20px;height:20px;color:#0D47A1;"></i></div>
+        <div>
+          <h3 class="text-lg font-bold text-gray-900">Laporan Atensi Pimpinan</h3>
+          <p class="text-xs text-gray-500">LAPAS Kelas IIA Tanjung Raja</p>
+        </div>
+      </div>
+      <button onclick="closePreview()" class="p-2 hover:bg-gray-100 rounded-lg transition"><i data-lucide="x" style="width:24px;height:24px;"></i></button>
+    </div>
+
+    <div id="preview-body" class="p-6 text-gray-900"></div>
+
+    <!-- Download Actions -->
+    <div class="border-t border-gray-200 p-5 bg-gray-50">
+      <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">📥 Unduh Laporan</p>
+      <div class="flex flex-wrap gap-3">
+        <button onclick="downloadPDF()" class="btn-pdf flex-1 min-w-[160px] text-white font-semibold py-3 px-4 rounded-xl flex items-center justify-center gap-2 text-sm">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="12" y2="12"/><line x1="15" y1="15" x2="12" y2="12"/></svg>
+          Download PDF
+        </button>
+        <button onclick="downloadTXT()" class="flex-1 min-w-[160px] bg-gray-700 hover:bg-gray-800 text-white font-semibold py-3 px-4 rounded-xl flex items-center justify-center gap-2 text-sm transition" style="box-shadow:0 4px 15px rgba(0,0,0,0.2);">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+          Download TXT
+        </button>
+        <button onclick="downloadHTML()" class="flex-1 min-w-[160px] btn-word text-white font-semibold py-3 px-4 rounded-xl flex items-center justify-center gap-2 text-sm">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M10 13l2 2 4-4"/></svg>
+          Download HTML
+        </button>
+        <button onclick="copyToClipboard()" class="flex-1 min-w-[160px] bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-3 px-4 rounded-xl flex items-center justify-center gap-2 text-sm transition" style="box-shadow:0 4px 15px rgba(5,150,105,0.3);">
+          <i data-lucide="copy" style="width:18px;height:18px;"></i>
+          Salin Teks
+        </button>
+        <button onclick="closePreview()" class="flex-1 min-w-[160px] border border-gray-300 text-gray-700 font-semibold py-3 px-4 rounded-xl hover:bg-gray-100 transition text-sm">
+          Tutup
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  let currentUser = null;
+  let allReports = [];
+  let registeredUsers = [];
+  let editingId = null;
+  let previewData = null;
+  let archivedReports = [];
+
+  const DEFAULT_ADMIN = { name: 'Admin SIAP LATANJA', email: 'admin@siap.com', password: 'admin123', role: 'admin' };
+
+  const TEMPLATES = {
+    kontrol: {
+      peristiwa: 'Pelaksanaan kegiatan kontrol keliling keamanan di lingkungan Lapas Kelas IIA Tanjung Raja.',
+      uraian: `1. Pada hari {HARI}, {TANGGAL_PANJANG} pukul 07.00 wib s/d selesai\n\n- Kegiatan Apel serah terima regu pengamanan\n- Kegiatan penaikan Bendera Merah Putih\n- Kegiatan Membuka Blok hunian wbp, pengawasan kegiatan wbp di blok hunian`,
+      hasil: `- Lingkungan Blok hunian dalam keadaan aman dan bersih\n- Barang inventaris keamanan dalam keadaan lengkap dan aman.`,
+      tindak_lanjut: `1. Kegiatan kontrol keliling keamanan berjalan dengan aman dan tidak ditemukan indikasi gangguan.\n2. Ka. Lapas melaporkan kegiatan kontrol keliling keamanan kepada Ka. Kanwil DitJen Pemasyarakatan.`
+    }
+  };
+
+  const HARI = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+  const BULAN = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+  const MOTIVASI_LIST = [
+    'Setiap hari adalah kesempatan baru untuk berkontribusi lebih baik. Terima kasih atas dedikasi Anda! - Dedek Aditia Ichsan Abadi',
+    'Disiplin dalam pekerjaan adalah kunci kesuksesan. Mari terus semangat! - Dedek Aditia Ichsan Abadi',
+    'Laporan hari ini adalah cerita kesuksesan esok hari. Lanjutkan kerja keras! - Dedek Aditia Ichsan Abadi',
+    'Komitmen Anda terhadap tugas adalah inspirasi bagi kami semua. Terima kasih! - Dedek Aditia Ichsan Abadi',
+    'Kualitas laporan Anda mencerminkan profesionalisme. Tetap pertahankan! - Dedek Aditia Ichsan Abadi'
+  ];
+
+  // ===== PARTICLES =====
+  function initParticles() {
+    const container = document.getElementById('particles-container');
+    if (!container) return;
+    for (let i = 0; i < 12; i++) {
+      const p = document.createElement('div');
+      p.className = 'particle';
+      const size = Math.random() * 4 + 2;
+      p.style.cssText = `
+        width:${size}px; height:${size}px;
+        left:${Math.random()*100}%;
+        background: ${Math.random() > 0.5 ? 'rgba(255,111,0,0.4)' : 'rgba(100,149,237,0.4)'};
+        animation-duration: ${Math.random()*15+10}s;
+        animation-delay: ${Math.random()*10}s;
+      `;
+      container.appendChild(p);
+    }
+  }
+
+  // ===== TOGGLE PASSWORD =====
+  function togglePasswordVisibility() {
+    const pw = document.getElementById('login-password');
+    pw.type = pw.type === 'password' ? 'text' : 'password';
+  }
+
+  // ===== ROLE CARDS =====
+  function setupRoleCards() {
+    document.getElementById('role-admin-card').addEventListener('click', function() {
+      this.querySelector('input').checked = true;
+      this.classList.add('selected');
+      document.getElementById('role-user-card').classList.remove('selected');
+    });
+    document.getElementById('role-user-card').addEventListener('click', function() {
+      this.querySelector('input').checked = true;
+      this.classList.add('selected');
+      document.getElementById('role-admin-card').classList.remove('selected');
+    });
+  }
+
+  function showToast(msg, type = 'success') {
+    const toast = document.createElement('div');
+    const bgColor = type === 'success' ? 'bg-emerald-500' : type === 'error' ? 'bg-red-500' : 'bg-blue-500';
+    toast.className = `fixed bottom-4 right-4 z-50 ${bgColor} text-white px-6 py-3 rounded-lg shadow-lg fade-in`;
+    toast.style.fontFamily = 'Poppins, sans-serif';
+    toast.textContent = msg;
+    document.body.appendChild(toast);
+    setTimeout(() => toast.remove(), 3000);
+  }
+
+  function showDownloadProgress(msg) {
+    const existing = document.querySelector('.download-progress');
+    if (existing) existing.remove();
+    const el = document.createElement('div');
+    el.className = 'download-progress';
+    el.innerHTML = `<div class="spinner"></div><span>${msg}</span>`;
+    document.body.appendChild(el);
+    return el;
+  }
+
+  function handleLogin(e) {
+    e.preventDefault();
+    const email = document.getElementById('login-email').value.trim();
+    const password = document.getElementById('login-password').value.trim();
+    const role = document.querySelector('input[name="login-role"]:checked').value;
+    if (!email || !password) { showToast('Silakan isi email dan password', 'error'); return; }
+    if (email === 'admin@siap.com' && password === 'admin123' && role === 'admin') {
+      currentUser = { email, role: 'admin', name: 'Admin SIAP LATANJA' };
+      loginSuccess(); return;
+    }
+    const user = registeredUsers.find(u => u.email === email && u.password === password && u.role === role);
+    if (!user) { showToast('❌ Email atau password salah, atau role tidak sesuai', 'error'); return; }
+    currentUser = { email, role: user.role, name: user.name };
+    loginSuccess();
+  }
+
+  function loginSuccess() {
+    document.getElementById('login-screen').classList.add('hidden');
+    document.getElementById('main-dashboard').classList.remove('hidden');
+    document.getElementById('user-name').textContent = currentUser.name;
+    document.getElementById('user-role').textContent = currentUser.role === 'admin' ? 'Administrator' : 'Pengguna';
+    document.getElementById('user-avatar').textContent = currentUser.name.charAt(0).toUpperCase();
+    document.getElementById('profile-avatar').textContent = currentUser.name.charAt(0).toUpperCase();
+    showToast(`✅ Selamat datang, ${currentUser.name}!`);
+    lucide.createIcons();
+    initData();
+    autoFillDateTime();
+    setupSidebarToggle();
+    setTimeout(() => showBellNotification(), 500);
+  }
+
+  function handleLogout() {
+    currentUser = null;
+    document.getElementById('main-dashboard').classList.add('hidden');
+    document.getElementById('login-screen').classList.remove('hidden');
+    document.getElementById('login-form').reset();
+    document.getElementById('register-form').reset();
+    document.getElementById('register-modal').classList.add('hidden');
+    lucide.createIcons();
+    showToast('Anda telah logout');
+  }
+
+  function toggleRegisterForm() {
+    const modal = document.getElementById('register-modal');
+    modal.classList.toggle('hidden');
+    if (!modal.classList.contains('hidden')) {
+      document.getElementById('register-form').reset();
+      lucide.createIcons();
+    }
+  }
+
+  function handleRegister(e) {
+    e.preventDefault();
+    const name = document.getElementById('register-name').value;
+    const email = document.getElementById('register-email').value;
+    const password = document.getElementById('register-password').value;
+    const confirm = document.getElementById('register-confirm').value;
+    if (!name || !email || !password || !confirm) { showToast('Silakan isi semua field', 'error'); return; }
+    if (password !== confirm) { showToast('Password tidak sesuai', 'error'); return; }
+    if (password.length < 6) { showToast('Password minimal 6 karakter', 'error'); return; }
+    if (registeredUsers.find(u => u.email === email)) { showToast('Email sudah terdaftar', 'error'); return; }
+    const newUser = { name, email, password, role: 'user' };
+    registeredUsers.push(newUser);
+    if (window.dataSdk) {
+      window.dataSdk.create({ user_name: name, user_email: email, user_password: password, user_role: 'user' })
+        .then(result => {
+          showToast('✅ Akun berhasil dibuat! Silakan login.');
+          document.getElementById('register-form').reset();
+          document.getElementById('register-modal').classList.add('hidden');
+          document.getElementById('login-email').value = email;
+          lucide.createIcons();
+        }).catch(err => { showToast('✅ Akun berhasil dibuat! Silakan login.'); });
+    } else {
+      showToast('✅ Akun berhasil dibuat! Silakan login.');
+      document.getElementById('register-form').reset();
+      document.getElementById('register-modal').classList.add('hidden');
+      document.getElementById('login-email').value = email;
+      lucide.createIcons();
+    }
+  }
+
+  function switchDashboardTab(tab) {
+    document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+    document.getElementById(`tab-${tab}`).classList.remove('hidden');
+    document.querySelectorAll('.sidebar-menu-item').forEach(el => el.classList.remove('active', 'bg-blue-700', 'text-white'));
+    if (event && event.target) {
+      const btn = event.target.closest('.sidebar-menu-item');
+      if (btn) btn.classList.add('active', 'bg-blue-700', 'text-white');
+    }
+    const titles = { overview:'Dashboard', reports:'Daftar Laporan', archive:'Laporan Terarsip', create:'Buat Laporan Baru' };
+    document.getElementById('nav-title').textContent = titles[tab];
+    if (tab === 'overview') updateCharts();
+    else if (tab === 'reports') renderReportsTable();
+    else if (tab === 'archive') renderArchiveTable();
+  }
+
+  function setupSidebarToggle() {
+    const sidebar = document.getElementById('sidebar');
+    const toggle = document.getElementById('sidebar-toggle');
+    toggle.addEventListener('click', () => sidebar.classList.toggle('sidebar-hidden'));
+    document.querySelectorAll('.sidebar-menu-item').forEach(item => {
+      item.addEventListener('click', () => { if (window.innerWidth < 768) sidebar.classList.add('sidebar-hidden'); });
+    });
+  }
+
+  function autoFillDateTime() {
+    const now = new Date();
+    const dateInput = document.getElementById('f-date');
+    if (!dateInput.value) dateInput.value = now.toISOString().split('T')[0];
+    updateDayField();
+    document.getElementById('f-time-start').value = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+    document.getElementById('f-sig-date').value = now.toISOString().split('T')[0];
+  }
+
+  function autoFillChiefName() {
+    document.getElementById('f-chief-name').value = 'YHOGA ADITYA RUSWANTO, A.Md.IP., S.H., M.Hum';
+    showToast('✓ Nama kepala berhasil diisi');
+  }
+
+  function updateDayField() {
+    const dateVal = document.getElementById('f-date').value;
+    if (dateVal) document.getElementById('f-day').value = HARI[new Date(dateVal).getDay()];
+  }
+  document.addEventListener('DOMContentLoaded', () => {
+    const fd = document.getElementById('f-date');
+    if (fd) fd.addEventListener('change', updateDayField);
+  });
+
+  function autoFillSection(field) {
+    const dateVal = document.getElementById('f-date').value;
+    if (!dateVal) { showToast('Pilih tanggal terlebih dahulu', 'error'); return; }
+    const d = new Date(dateVal);
+    const hari = HARI[d.getDay()];
+    const tanggal = `${d.getDate()} ${BULAN[d.getMonth()]} ${d.getFullYear()}`;
+    const t = TEMPLATES.kontrol;
+    const fields = { peristiwa:'f-peristiwa', uraian:'f-uraian', hasil:'f-hasil', tindak_lanjut:'f-tindaklanjut' };
+    let value = t[field];
+    if (field === 'uraian' || field === 'tindak_lanjut') {
+      value = value.replace(/{HARI}/g, hari).replace(/{TANGGAL_PANJANG}/g, tanggal);
+    }
+    document.getElementById(fields[field]).value = value;
+    showToast('Berhasil diisi!');
+  }
+
+  const GOOGLE_SHEETS_URL = 'https://script.google.com/macros/s/AKfycbxLs6ZN9HF_6eVGWRfxpZk1-zHIGmkr_OiIZhHY8K7g1gsxUyWLnmrI-qpzaPwdLasVAw/exec';
+  async function sendToGoogleSheets(reportData) {
+    try {
+      if (GOOGLE_SHEETS_URL.includes('YOUR_SCRIPT_ID')) return true;
+      const payload = { ...reportData, created_by: currentUser?.name || 'Unknown' };
+      await fetch(GOOGLE_SHEETS_URL, { method:'POST', mode:'no-cors', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body: new URLSearchParams(payload).toString() });
+      return true;
+    } catch (error) { return true; }
+  }
+
+  async function handleCreateReport(e) {
+    e.preventDefault();
+    const activeReports = allReports.filter(r => r.archived !== 'true').length;
+    if (!editingId && activeReports >= 999) { showToast('Kapasitas penuh (999 laporan)', 'error'); return; }
+    const data = {
+      report_date: document.getElementById('f-date').value,
+      report_day: document.getElementById('f-day').value,
+      report_time: document.getElementById('f-time-start').value,
+      officer_name: document.getElementById('f-officer').value,
+      officer_rank: document.getElementById('f-rank').value,
+      peristiwa: document.getElementById('f-peristiwa').value,
+      uraian: document.getElementById('f-uraian').value,
+      hasil: document.getElementById('f-hasil').value,
+      tindak_lanjut: document.getElementById('f-tindaklanjut').value,
+      signature_location: document.getElementById('f-sig-location').value,
+      signature_date: document.getElementById('f-sig-date').value,
+      chief_name: document.getElementById('f-chief-name').value,
+      status: 'draft'
+    };
+    if (!data.report_date || !data.officer_name || !data.peristiwa) { showToast('Mohon isi semua field wajib', 'error'); return; }
+    if (editingId) {
+      const report = allReports.find(r => r.__backendId === editingId);
+      if (report) {
+        const updatedReport = { ...report, ...data };
+        if (window.dataSdk) {
+          const result = await window.dataSdk.update(updatedReport);
+          if (result.isOk) { await sendToGoogleSheets(updatedReport); showToast('✅ Laporan berhasil diperbarui!'); Object.assign(report, data); resetReportForm(); }
+          else showToast('❌ Gagal memperbarui laporan', 'error');
+        } else { Object.assign(report, data); showToast('✓ Laporan berhasil diperbarui!'); resetReportForm(); }
+      }
+      editingId = null;
+    } else {
+      if (window.dataSdk) {
+        const res = await window.dataSdk.create(data);
+        if (res.isOk) { await sendToGoogleSheets(data); showToast('✅ Laporan berhasil disimpan!'); resetReportForm(); }
+        else showToast('❌ Gagal menyimpan laporan', 'error');
+      } else {
+        allReports.push({ ...data, __backendId: Date.now().toString() });
+        await sendToGoogleSheets(data);
+        showToast('Laporan disimpan secara lokal');
+        resetReportForm();
+      }
+    }
+    renderReportsTable();
+    updateCharts();
+  }
+
+  async function deleteReport(backendId) {
+    const report = allReports.find(r => r.__backendId === backendId);
+    if (!report) { showToast('Laporan tidak ditemukan', 'error'); return; }
+    const confirmModal = document.createElement('div');
+    confirmModal.className = 'fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40';
+    confirmModal.innerHTML = `
+      <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm modal-overlay">
+        <div class="p-6"><div class="flex items-start gap-4">
+          <div class="flex-shrink-0"><div class="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center"><i data-lucide="trash-2" style="width:24px;height:24px;color:#DC2626;"></i></div></div>
+          <div class="flex-1"><h3 class="text-lg font-bold text-gray-900 mb-2">Hapus Laporan?</h3><p class="text-sm text-gray-600">Apakah Anda yakin? Tindakan ini tidak dapat dibatalkan.</p></div>
+        </div></div>
+        <div class="border-t border-gray-200 p-6 flex justify-end gap-3">
+          <button onclick="this.closest('.fixed').remove()" class="px-4 py-2 border border-gray-300 text-gray-700 font-semibold rounded-lg hover:bg-gray-50 transition">Batal</button>
+          <button onclick="confirmDeleteReport('${backendId}'); this.closest('.fixed').remove();" class="px-4 py-2 bg-red-600 text-white font-semibold rounded-lg hover:bg-red-700 transition">Hapus</button>
+        </div>
+      </div>`;
+    document.body.appendChild(confirmModal);
+    lucide.createIcons();
+  }
+
+  async function confirmDeleteReport(backendId) {
+    const report = allReports.find(r => r.__backendId === backendId);
+    if (!report) { showToast('Laporan tidak ditemukan', 'error'); return; }
+    if (window.dataSdk) {
+      const result = await window.dataSdk.delete(report);
+      if (result.isOk) { showToast('✓ Laporan berhasil dihapus'); allReports = allReports.filter(r => r.__backendId !== backendId); }
+      else { showToast('❌ Gagal menghapus laporan', 'error'); return; }
+    } else {
+      allReports = allReports.filter(r => r.__backendId !== backendId);
+      archivedReports = archivedReports.filter(r => r.__backendId !== backendId);
+      showToast('✓ Laporan berhasil dihapus');
+    }
+    renderReportsTable(); renderArchiveTable(); updateCharts();
+  }
+
+  function resetReportForm() {
+    document.getElementById('report-form').reset();
+    editingId = null;
+    const submitBtn = document.querySelector('#report-form button[type="submit"]');
+    submitBtn.innerHTML = '<i data-lucide="save" style="width:18px;height:18px;"></i>Simpan Laporan';
+    document.querySelector('#report-form h2').innerHTML = '<i data-lucide="file-plus" style="width:24px;height:24px;color:#FF6F00;"></i>Buat Laporan Baru';
+    autoFillDateTime();
+    lucide.createIcons();
+  }
+
+  function previewReport() {
+    const peristiwa = document.getElementById('f-peristiwa').value;
+    if (!peristiwa) { showToast('Isi minimal field Peristiwa', 'error'); return; }
+    previewData = {
+      peristiwa: document.getElementById('f-peristiwa').value,
+      uraian: document.getElementById('f-uraian').value,
+      hasil: document.getElementById('f-hasil').value,
+      tindak_lanjut: document.getElementById('f-tindaklanjut').value,
+      chief_name: document.getElementById('f-chief-name').value,
+      signature_location: document.getElementById('f-sig-location').value,
+      signature_date: document.getElementById('f-sig-date').value,
+      officer_name: document.getElementById('f-officer').value,
+      officer_rank: document.getElementById('f-rank').value,
+      report_date: document.getElementById('f-date').value,
+      report_day: document.getElementById('f-day').value,
+      report_time: document.getElementById('f-time-start').value,
+      status: 'draft'
+    };
+    renderPreviewContent();
+    document.getElementById('preview-modal').classList.remove('hidden');
+    lucide.createIcons();
+  }
+
+  function closePreview() { document.getElementById('preview-modal').classList.add('hidden'); }
+
+  function formatDateIndonesia(dateString) {
+    if (!dateString) return '';
+    const d = new Date(dateString);
+    return `${d.getDate()} ${BULAN[d.getMonth()]} ${d.getFullYear()}`;
+  }
+
+  function renderPreviewContent() {
+    const nl2br = s => (s || '').replace(/\n/g, '<br>');
+    const formattedDate = formatDateIndonesia(previewData.signature_date);
+    document.getElementById('preview-body').innerHTML = `
+      <div style="text-align:center;margin-bottom:28px;padding-bottom:20px;border-bottom:2px solid #0D47A1;">
+        <h1 style="margin:0;font-size:18px;font-weight:800;color:#0D47A1;letter-spacing:1px;">LAPORAN ATENSI PIMPINAN</h1>
+        <p style="margin:6px 0 0 0;font-size:12px;color:#666;">LAPAS Kelas IIA Tanjung Raja</p>
+      </div>
+      <div style="line-height:1.8;font-size:13px;">
+        <div style="margin-bottom:20px;padding:16px;background:#f8faff;border-left:4px solid #0D47A1;border-radius:0 8px 8px 0;">
+          <p style="margin:0 0 6px 0;font-size:12px;color:#666;text-transform:uppercase;letter-spacing:0.5px;">Kepada Yth.</p>
+          <p style="margin:0 0 12px 0;font-weight:600;">Kepala Kantor Wilayah Direktorat Jenderal Pemasyarakatan Sumatera Selatan</p>
+          <p style="margin:0 0 4px 0;font-size:12px;color:#666;">Dari:</p>
+          <p style="margin:0 0 12px 0;font-weight:600;">Kepala Lapas Kelas IIA Tanjung Raja</p>
+          <p style="margin:0 0 4px 0;font-size:12px;color:#666;">Tembusan:</p>
+          <p style="margin:0;font-weight:600;">Direktur Pengamanan dan Intelijen Direktorat Jenderal Pemasyarakatan</p>
+        </div>
+        <h3 style="font-weight:700;margin:18px 0 10px 0;font-size:13px;color:#0D47A1;text-transform:uppercase;letter-spacing:0.5px;">I. PERISTIWA / KEJADIAN</h3>
+        <div style="margin-left:16px;margin-bottom:16px;">${nl2br(previewData.peristiwa)}</div>
+        <h3 style="font-weight:700;margin:18px 0 10px 0;font-size:13px;color:#0D47A1;text-transform:uppercase;letter-spacing:0.5px;">II. URAIAN PERISTIWA / KEJADIAN</h3>
+        <div style="margin-left:16px;margin-bottom:16px;white-space:pre-wrap;">${nl2br(previewData.uraian)}</div>
+        <h3 style="font-weight:700;margin:18px 0 10px 0;font-size:13px;color:#0D47A1;text-transform:uppercase;letter-spacing:0.5px;">HASIL KEGIATAN</h3>
+        <div style="margin-left:16px;margin-bottom:16px;">${nl2br(previewData.hasil)}</div>
+        <h3 style="font-weight:700;margin:18px 0 10px 0;font-size:13px;color:#0D47A1;text-transform:uppercase;letter-spacing:0.5px;">III. TINDAK LANJUT</h3>
+        <div style="margin-left:16px;margin-bottom:30px;">${nl2br(previewData.tindak_lanjut)}</div>
+        <div style="border-top:1px dashed #ccc;padding-top:24px;margin-top:20px;text-align:right;font-size:13px;">
+          <p style="margin:0;">${previewData.signature_location || 'Tanjung Raja'}, ${formattedDate}</p>
+          <p style="margin:24px 0 8px 0;font-weight:700;">Kepala,</p>
+          <div style="height:48px;margin:8px 0;"></div>
+          <p style="margin:0;font-weight:700;text-decoration:underline;">${previewData.chief_name}</p>
+        </div>
+      </div>`;
+  }
+
+  // ===== DOWNLOAD PDF =====
+  function downloadPDF() {
+    if (!previewData) { showToast('Tidak ada data untuk diunduh', 'error'); return; }
+    const progress = showDownloadProgress('Membuat PDF...');
+    try {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+      const pageW = doc.internal.pageSize.getWidth();
+      const pageH = doc.internal.pageSize.getHeight();
+      const margin = 20;
+      const contentW = pageW - margin * 2;
+      let y = margin;
+
+      // Header bar
+      doc.setFillColor(13, 71, 161);
+      doc.rect(0, 0, pageW, 12, 'F');
+      doc.setFillColor(255, 111, 0);
+      doc.rect(0, 12, pageW, 2, 'F');
+
+      y = 24;
+
+      // Title
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(16);
+      doc.setTextColor(13, 71, 161);
+      doc.text('LAPORAN ATENSI PIMPINAN', pageW / 2, y, { align: 'center' });
+      y += 7;
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(10);
+      doc.setTextColor(100, 100, 100);
+      doc.text('LAPAS Kelas IIA Tanjung Raja', pageW / 2, y, { align: 'center' });
+      y += 10;
+
+      // Divider
+      doc.setDrawColor(13, 71, 161);
+      doc.setLineWidth(0.5);
+      doc.line(margin, y, pageW - margin, y);
+      y += 8;
+
+      // Recipients box
+      doc.setFillColor(248, 250, 255);
+      doc.setDrawColor(13, 71, 161);
+      doc.setLineWidth(0.3);
+      doc.roundedRect(margin, y, contentW, 28, 2, 2, 'FD');
+      doc.setFillColor(13, 71, 161);
+      doc.rect(margin, y, 3, 28, 'F');
+
+      doc.setFontSize(9);
+      doc.setTextColor(100, 100, 100);
+      doc.text('Kepada Yth.', margin + 8, y + 6);
+      doc.setFont('helvetica', 'bold');
+      doc.setTextColor(30, 30, 30);
+      doc.text('Kepala Kantor Wilayah Direktorat Jenderal Pemasyarakatan Sumatera Selatan', margin + 8, y + 12, { maxWidth: contentW - 12 });
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(100, 100, 100);
+      doc.text('Dari: Kepala Lapas Kelas IIA Tanjung Raja', margin + 8, y + 21);
+      y += 35;
+
+      // Helper: add section
+      function addSection(title, content) {
+        if (y > pageH - 30) { doc.addPage(); y = margin; }
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(10);
+        doc.setTextColor(13, 71, 161);
+        doc.text(title, margin, y);
+        y += 6;
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(9);
+        doc.setTextColor(50, 50, 50);
+        const lines = doc.splitTextToSize(content || '-', contentW - 8);
+        lines.forEach(line => {
+          if (y > pageH - 20) { doc.addPage(); y = margin; }
+          doc.text(line, margin + 8, y);
+          y += 5;
+        });
+        y += 4;
+      }
+
+      addSection('I. PERISTIWA / KEJADIAN', previewData.peristiwa);
+      addSection('II. URAIAN PERISTIWA / KEJADIAN', previewData.uraian);
+      addSection('HASIL KEGIATAN', previewData.hasil);
+      addSection('III. TINDAK LANJUT', previewData.tindak_lanjut);
+
+      // Signature
+      if (y > pageH - 50) { doc.addPage(); y = margin; }
+      y += 6;
+      doc.setDrawColor(200, 200, 200);
+      doc.setLineWidth(0.3);
+      doc.setLineDash([3, 3]);
+      doc.line(margin, y, pageW - margin, y);
+      doc.setLineDash([]);
+      y += 10;
+
+      const formattedDate = formatDateIndonesia(previewData.signature_date);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(10);
+      doc.setTextColor(50, 50, 50);
+      doc.text(`${previewData.signature_location || 'Tanjung Raja'}, ${formattedDate}`, pageW - margin, y, { align: 'right' });
+      y += 7;
+      doc.setFont('helvetica', 'bold');
+      doc.text('Kepala,', pageW - margin, y, { align: 'right' });
+      y += 20;
+      doc.setDrawColor(13, 71, 161);
+      doc.setLineWidth(0.4);
+      doc.line(pageW - margin - 60, y, pageW - margin, y);
+      y += 5;
+      doc.setFontSize(9);
+      doc.text(previewData.chief_name || '', pageW - margin, y, { align: 'right' });
+
+      // Footer
+      doc.setFillColor(13, 71, 161);
+      doc.rect(0, pageH - 8, pageW, 8, 'F');
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(7);
+      doc.setTextColor(255, 255, 255);
+      doc.text('SIAP LATANJA – LAPAS Kelas IIA Tanjung Raja', pageW / 2, pageH - 3, { align: 'center' });
+
+      const fileName = `Laporan_${(previewData.report_date || new Date().toISOString().split('T')[0])}_${(previewData.officer_name || 'Officer').replace(/\s+/g,'_')}.pdf`;
+      doc.save(fileName);
+
+      progress.remove();
+      showToast('✅ PDF berhasil diunduh!');
+    } catch (error) {
+      console.error('PDF error:', error);
+      progress.remove();
+      showToast('⚠️ Mengunduh sebagai teks...', 'info');
+      downloadTXT();
+    }
+  }
+
+  // ===== DOWNLOAD TXT =====
+  function downloadTXT() {
+    if (!previewData) { showToast('Tidak ada data untuk diunduh', 'error'); return; }
+    const formattedDate = formatDateIndonesia(previewData.signature_date);
+    const textContent = `LAPORAN ATENSI PIMPINAN
+LAPAS Kelas IIA Tanjung Raja
+${'='.repeat(60)}
+
+Kepada Yth.
+Kepala Kantor Wilayah Direktorat Jenderal Pemasyarakatan
+Sumatera Selatan
+
+Dari: Kepala Lapas Kelas IIA Tanjung Raja
+Tembusan: Direktur Pengamanan dan Intelijen Direktorat Jenderal Pemasyarakatan
+
+${'='.repeat(60)}
+
+I. PERISTIWA / KEJADIAN
+${previewData.peristiwa || '-'}
+
+II. URAIAN PERISTIWA / KEJADIAN
+${previewData.uraian || '-'}
+
+HASIL KEGIATAN
+${previewData.hasil || '-'}
+
+III. TINDAK LANJUT
+${previewData.tindak_lanjut || '-'}
+
+${'='.repeat(60)}
+
+${previewData.signature_location || 'Tanjung Raja'}, ${formattedDate}
+
+Kepala,
+
+
+
+${previewData.chief_name || ''}
+
+${'='.repeat(60)}
+Dibuat dengan SIAP LATANJA – LAPAS Kelas IIA Tanjung Raja`;
+
+    const blob = new Blob([textContent], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `Laporan_${previewData.report_date || 'SIAP'}.txt`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    showToast('✅ File TXT berhasil diunduh!');
+  }
+
+  // ===== DOWNLOAD HTML =====
+  function downloadHTML() {
+    if (!previewData) { showToast('Tidak ada data untuk diunduh', 'error'); return; }
+    const progress = showDownloadProgress('Membuat file HTML...');
+    const nl2p = s => (s || '').split('\n').map(l => l.trim() ? `<p style="margin:4px 0;">${l}</p>` : '<br>').join('');
+    const formattedDate = formatDateIndonesia(previewData.signature_date);
+
+    const htmlContent = `<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Laporan Atensi Pimpinan – ${previewData.officer_name || ''}</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap');
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:'Poppins',Arial,sans-serif; background:#f0f4f8; color:#333; }
+  .page { max-width:800px; margin:40px auto; background:#fff; box-shadow:0 4px 30px rgba(0,0,0,0.1); border-radius:12px; overflow:hidden; }
+  .header { background:linear-gradient(135deg,#0D47A1,#1565C0); color:#fff; padding:32px 40px; text-align:center; }
+  .header h1 { font-size:22px; font-weight:800; letter-spacing:1.5px; margin-bottom:6px; }
+  .header p { font-size:13px; opacity:0.8; }
+  .accent { height:4px; background:linear-gradient(90deg,#FF6F00,#FFB74D); }
+  .body { padding:40px; }
+  .recipients { background:#f8faff; border-left:4px solid #0D47A1; border-radius:0 8px 8px 0; padding:20px 24px; margin-bottom:28px; }
+  .recipients .label { font-size:11px; color:#666; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:4px; }
+  .recipients .value { font-weight:600; font-size:13px; margin-bottom:12px; }
+  .section-title { font-size:12px; font-weight:700; color:#0D47A1; text-transform:uppercase; letter-spacing:1px; margin:24px 0 12px 0; padding-bottom:6px; border-bottom:1px solid #e0e8f0; }
+  .section-body { margin-left:16px; font-size:13px; line-height:1.8; color:#444; }
+  .signature { border-top:1px dashed #ccc; margin-top:40px; padding-top:24px; text-align:right; }
+  .signature .date { font-size:13px; margin-bottom:16px; }
+  .sig-name { font-weight:700; font-size:13px; text-decoration:underline; margin-top:48px; }
+  .footer { background:#0D47A1; color:rgba(255,255,255,0.7); text-align:center; font-size:11px; padding:14px; }
+  @media print { body{background:#fff;} .page{box-shadow:none;border-radius:0;margin:0;} }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="header">
+    <h1>LAPORAN ATENSI PIMPINAN</h1>
+    <p>LAPAS Kelas IIA Tanjung Raja</p>
+  </div>
+  <div class="accent"></div>
+  <div class="body">
+    <div class="recipients">
+      <div class="label">Kepada Yth.</div>
+      <div class="value">Kepala Kantor Wilayah Direktorat Jenderal Pemasyarakatan Sumatera Selatan</div>
+      <div class="label">Dari</div>
+      <div class="value">Kepala Lapas Kelas IIA Tanjung Raja</div>
+      <div class="label">Tembusan</div>
+      <div class="value" style="margin-bottom:0;">Direktur Pengamanan dan Intelijen Direktorat Jenderal Pemasyarakatan</div>
+    </div>
+    <div class="section-title">I. Peristiwa / Kejadian</div>
+    <div class="section-body">${nl2p(previewData.peristiwa)}</div>
+    <div class="section-title">II. Uraian Peristiwa / Kejadian</div>
+    <div class="section-body">${nl2p(previewData.uraian)}</div>
+    <div class="section-title">Hasil Kegiatan</div>
+    <div class="section-body">${nl2p(previewData.hasil)}</div>
+    <div class="section-title">III. Tindak Lanjut</div>
+    <div class="section-body">${nl2p(previewData.tindak_lanjut)}</div>
+    <div class="signature">
+      <div class="date">${previewData.signature_location || 'Tanjung Raja'}, ${formattedDate}</div>
+      <div style="font-size:13px;font-weight:600;">Kepala,</div>
+      <div class="sig-name">${previewData.chief_name || ''}</div>
+    </div>
+  </div>
+  <div class="footer">Dokumen ini dibuat dengan SIAP LATANJA – LAPAS Kelas IIA Tanjung Raja</div>
+</div>
+</body>
+</html>`;
+
+    const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `Laporan_${previewData.report_date || 'SIAP'}_${(previewData.officer_name || '').replace(/\s+/g,'_')}.html`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    progress.remove();
+    showToast('✅ File HTML berhasil diunduh!');
+  }
+
+  function copyToClipboard() {
+    if (!previewData) return;
+    const formattedDate = formatDateIndonesia(previewData.signature_date);
+    const text = `LAPORAN ATENSI PIMPINAN\nLAPAS Kelas IIA Tanjung Raja\n\nKepada Yth.\nKepala Kantor Wilayah Direktorat Jenderal Pemasyarakatan Sumatera Selatan\n\nDari: Kepala Lapas Kelas IIA Tanjung Raja\nTembusan: Direktur Pengamanan dan Intelijen Direktorat Jenderal Pemasyarakatan\n\n${'━'.repeat(50)}\n\nI. PERISTIWA / KEJADIAN\n${previewData.peristiwa}\n\nII. URAIAN PERISTIWA / KEJADIAN\n${previewData.uraian}\n\nHASIL KEGIATAN\n${previewData.hasil}\n\nIII. TINDAK LANJUT\n${previewData.tindak_lanjut}\n\n${'━'.repeat(50)}\n\n${previewData.signature_location}, ${formattedDate}\n\nKepala,\n\n\n${previewData.chief_name}`.trim();
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(() => showToast('✅ Teks berhasil disalin!')).catch(() => fallbackCopy(text));
+    } else fallbackCopy(text);
+  }
+
+  function fallbackCopy(text) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.cssText = 'position:fixed;left:-999999px;';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); showToast('✅ Teks berhasil disalin!'); } catch { showToast('⚠️ Gagal menyalin', 'error'); }
+    document.body.removeChild(ta);
+  }
+
+  function renderReportsTable() {
+    const tbody = document.getElementById('reports-table-body');
+    const activeReports = allReports.filter(r => r.archived !== 'true');
+    const isAdmin = currentUser && currentUser.role === 'admin';
+    const isUser = currentUser && currentUser.role === 'user';
+    if (activeReports.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="5" class="px-6 py-8 text-center text-gray-500"><i data-lucide="inbox" style="width:32px;height:32px;" class="mx-auto mb-2 opacity-50"></i><p>Belum ada laporan</p></td></tr>`;
+      lucide.createIcons(); return;
+    }
+    tbody.innerHTML = activeReports.map(r => `
+      <tr class="hover:bg-gray-50 transition">
+        <td class="px-6 py-4">${r.report_date || '-'}</td>
+        <td class="px-6 py-4">${r.officer_name || '-'}</td>
+        <td class="px-6 py-4"><span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium ${r.status === 'final' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${r.status === 'final' ? '✓ Final' : '⏱ Draft'}</span></td>
+        <td class="px-6 py-4 text-sm text-gray-600">${(r.peristiwa || '').substring(0,50)}...</td>
+        <td class="px-6 py-4 text-center">
+          <div class="flex items-center justify-center gap-2 flex-wrap">
+            <button onclick="previewHistoryReport('${r.__backendId}')" class="px-3 py-1.5 bg-blue-100 text-blue-600 hover:bg-blue-200 rounded-lg font-medium text-sm transition inline-flex items-center gap-1"><i data-lucide="eye" style="width:14px;height:14px;"></i>Lihat</button>
+            ${isAdmin ? `
+              ${r.status === 'draft' ? `<button onclick="finalizeReport('${r.__backendId}')" class="px-3 py-1.5 bg-emerald-100 text-emerald-600 hover:bg-emerald-200 rounded-lg font-medium text-sm transition inline-flex items-center gap-1"><i data-lucide="check" style="width:14px;height:14px;"></i>Final</button>` : ''}
+              <button onclick="archiveReport('${r.__backendId}')" class="px-3 py-1.5 bg-orange-100 text-orange-600 hover:bg-orange-200 rounded-lg font-medium text-sm transition inline-flex items-center gap-1"><i data-lucide="archive" style="width:14px;height:14px;"></i>Arsip</button>
+              <button onclick="deleteReport('${r.__backendId}')" class="px-3 py-1.5 bg-red-100 text-red-600 hover:bg-red-200 rounded-lg font-medium text-sm transition inline-flex items-center gap-1"><i data-lucide="trash-2" style="width:14px;height:14px;"></i>Hapus</button>
+            ` : isUser && r.status === 'draft' ? `
+              <button onclick="editReport('${r.__backendId}')" class="px-3 py-1.5 bg-blue-100 text-blue-600 hover:bg-blue-200 rounded-lg font-medium text-sm transition inline-flex items-center gap-1"><i data-lucide="pencil" style="width:14px;height:14px;"></i>Edit</button>
+              <button onclick="finalizeReport('${r.__backendId}')" class="px-3 py-1.5 bg-emerald-100 text-emerald-600 hover:bg-emerald-200 rounded-lg font-medium text-sm transition inline-flex items-center gap-1"><i data-lucide="check" style="width:14px;height:14px;"></i>Final</button>
+            ` : isUser && r.status === 'final' ? `<span class="px-3 py-1.5 text-xs text-gray-500">✓ Laporan sudah Final</span>` : ''}
+          </div>
+        </td>
+      </tr>`).join('');
+    lucide.createIcons();
+  }
+
+  function previewHistoryReport(backendId) {
+    const report = allReports.find(r => r.__backendId === backendId);
+    if (!report) { showToast('Laporan tidak ditemukan', 'error'); return; }
+    previewData = { ...report };
+    renderPreviewContent();
+    document.getElementById('preview-modal').classList.remove('hidden');
+    lucide.createIcons();
+  }
+
+  function editReport(backendId) {
+    const report = allReports.find(r => r.__backendId === backendId);
+    if (!report) { showToast('Laporan tidak ditemukan', 'error'); return; }
+    if (report.status !== 'draft') { showToast('Hanya laporan Draft yang bisa diubah', 'error'); return; }
+    editingId = backendId;
+    document.getElementById('f-date').value = report.report_date || '';
+    document.getElementById('f-day').value = report.report_day || '';
+    document.getElementById('f-time-start').value = report.report_time || '';
+    document.getElementById('f-officer').value = report.officer_name || '';
+    document.getElementById('f-rank').value = report.officer_rank || '';
+    document.getElementById('f-peristiwa').value = report.peristiwa || '';
+    document.getElementById('f-uraian').value = report.uraian || '';
+    document.getElementById('f-hasil').value = report.hasil || '';
+    document.getElementById('f-tindaklanjut').value = report.tindak_lanjut || '';
+    document.getElementById('f-sig-location').value = report.signature_location || '';
+    document.getElementById('f-sig-date').value = report.signature_date || '';
+    document.getElementById('f-chief-name').value = report.chief_name || '';
+    const submitBtn = document.querySelector('#report-form button[type="submit"]');
+    submitBtn.innerHTML = '<i data-lucide="save" style="width:18px;height:18px;"></i>Perbarui Laporan';
+    if (event) switchDashboardTab('create');
+    showToast('📝 Mode edit: Silakan ubah data laporan');
+    lucide.createIcons();
+  }
+
+  function updateCharts() {
+    const total = allReports.length;
+    const draft = allReports.filter(r => r.status === 'draft').length;
+    const final = allReports.filter(r => r.status === 'final').length;
+    const officers = new Set(allReports.map(r => r.officer_name).filter(Boolean)).size;
+    const now = new Date();
+    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+    const monthly = allReports.filter(r => new Date(r.report_date) >= monthStart).length;
+    document.getElementById('stat-total').textContent = total;
+    document.getElementById('stat-monthly').textContent = monthly;
+    document.getElementById('stat-draft').textContent = draft;
+    document.getElementById('stat-final').textContent = final;
+    document.getElementById('stat-officers').textContent = officers;
+    document.getElementById('pie-draft').textContent = draft;
+    document.getElementById('pie-final').textContent = final;
+    const dayCounts = {};
+    allReports.forEach(r => {
+      if (r.report_date) { const d = new Date(r.report_date).getDate(); dayCounts[d] = (dayCounts[d] || 0) + 1; }
+    });
+    const maxCount = Math.max(1, ...Object.values(dayCounts));
+    document.getElementById('activity-chart').innerHTML = Object.entries(dayCounts).map(([day, count]) => `
+      <div class="flex flex-col items-center" style="min-width:24px;">
+        <div style="height:${(count/maxCount)*200}px;width:20px;background:linear-gradient(to top,#FF6F00,#FFB74D);border-radius:4px;margin-bottom:4px;" title="${count}"></div>
+        <span class="text-xs text-gray-500">${day}</span>
+      </div>`).join('') || '<div class="w-full text-center text-gray-400">Belum ada data</div>';
+  }
+
+  async function initData() {
+    if (!registeredUsers.find(u => u.email === DEFAULT_ADMIN.email)) registeredUsers.unshift(DEFAULT_ADMIN);
+    if (window.dataSdk) {
+      const result = await window.dataSdk.init({
+        onDataChanged(data) {
+          if (!Array.isArray(data)) return;
+          data.forEach(item => {
+            if (item.user_email && item.user_password && item.user_role) {
+              if (!registeredUsers.find(u => u.email === item.user_email)) {
+                registeredUsers.push({ name: item.user_name || 'User', email: item.user_email, password: item.user_password, role: item.user_role });
+              }
+            } else if (item.report_date) {
+              const existing = allReports.find(r => r.__backendId === item.__backendId);
+              if (existing) Object.assign(existing, item);
+              else allReports.push(item);
+            }
+          });
+          if (!document.getElementById('tab-overview').classList.contains('hidden')) updateCharts();
+          if (!document.getElementById('tab-reports').classList.contains('hidden')) renderReportsTable();
+          if (!document.getElementById('tab-archive').classList.contains('hidden')) renderArchiveTable();
+        }
+      });
+    }
+  }
+
+  async function archiveReport(backendId) {
+    const report = allReports.find(r => r.__backendId === backendId);
+    if (!report) { showToast('Laporan tidak ditemukan', 'error'); return; }
+    report.archived = 'true';
+    if (window.dataSdk) {
+      const result = await window.dataSdk.update(report);
+      if (result.isOk) showToast('✓ Laporan berhasil diarsip');
+      else { showToast('❌ Gagal mengarsipkan laporan', 'error'); report.archived = 'false'; }
+    } else showToast('✓ Laporan berhasil diarsip');
+    renderReportsTable(); renderArchiveTable(); updateCharts();
+  }
+
+  async function restoreArchive(backendId) {
+    const report = allReports.find(r => r.__backendId === backendId && r.archived === 'true') || archivedReports.find(r => r.__backendId === backendId);
+    if (!report) { showToast('Laporan tidak ditemukan', 'error'); return; }
+    report.archived = 'false';
+    if (window.dataSdk) {
+      const result = await window.dataSdk.update(report);
+      if (result.isOk) showToast('✓ Laporan berhasil dikembalikan');
+      else { showToast('❌ Gagal mengembalikan laporan', 'error'); report.archived = 'true'; }
+    } else showToast('✓ Laporan berhasil dikembalikan');
+    renderArchiveTable(); renderReportsTable(); updateCharts();
+  }
+
+  async function finalizeReport(backendId) {
+    const report = allReports.find(r => r.__backendId === backendId);
+    if (!report) { showToast('Laporan tidak ditemukan', 'error'); return; }
+    if (report.status !== 'draft') { showToast('Laporan sudah Final', 'error'); return; }
+    report.status = 'final';
+    if (window.dataSdk) {
+      const result = await window.dataSdk.update(report);
+      if (result.isOk) showToast('✓ Laporan berhasil difinalisasi');
+      else { showToast('❌ Gagal memperbarui laporan', 'error'); report.status = 'draft'; }
+    } else showToast('✓ Laporan berhasil difinalisasi');
+    renderReportsTable(); updateCharts();
+  }
+
+  function renderArchiveTable() {
+    const tbody = document.getElementById('archive-table-body');
+    const archived = allReports.filter(r => r.archived === 'true');
+    const isAdmin = currentUser && currentUser.role === 'admin';
+    document.getElementById('archive-count').textContent = `(${archived.length} laporan)`;
+    if (archived.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="5" class="px-6 py-8 text-center text-gray-500"><i data-lucide="inbox" style="width:32px;height:32px;" class="mx-auto mb-2 opacity-50"></i><p>Belum ada laporan terarsip</p></td></tr>`;
+      lucide.createIcons(); return;
+    }
+    tbody.innerHTML = archived.map(r => `
+      <tr class="hover:bg-gray-50 transition">
+        <td class="px-6 py-4">${r.report_date || '-'}</td>
+        <td class="px-6 py-4">${r.officer_name || '-'}</td>
+        <td class="px-6 py-4"><span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium ${r.status === 'final' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${r.status === 'final' ? '✓ Final' : '⏱ Draft'}</span></td>
+        <td class="px-6 py-4 text-sm text-gray-600">${(r.peristiwa || '').substring(0,50)}...</td>
+        <td class="px-6 py-4 text-center">
+          <div class="flex items-center justify-center gap-2 flex-wrap">
+            <button onclick="previewHistoryReport('${r.__backendId}')" class="px-3 py-1.5 bg-blue-100 text-blue-600 hover:bg-blue-200 rounded-lg font-medium text-sm transition inline-flex items-center gap-1"><i data-lucide="eye" style="width:14px;height:14px;"></i>Lihat</button>
+            ${isAdmin ? `
+              <button onclick="restoreArchive('${r.__backendId}')" class="px-3 py-1.5 bg-emerald-100 text-emerald-600 hover:bg-emerald-200 rounded-lg font-medium text-sm transition inline-flex items-center gap-1"><i data-lucide="undo" style="width:14px;height:14px;"></i>Pulihkan</button>
+              <button onclick="deleteReport('${r.__backendId}')" class="px-3 py-1.5 bg-red-100 text-red-600 hover:bg-red-200 rounded-lg font-medium text-sm transition inline-flex items-center gap-1"><i data-lucide="trash-2" style="width:14px;height:14px;"></i>Hapus</button>
+            ` : `<span class="px-3 py-1.5 text-xs text-gray-500">🔒 Hanya Admin</span>`}
+          </div>
+        </td>
+      </tr>`).join('');
+    lucide.createIcons();
+  }
+
+  function showNotifications() { showBellNotification(); }
+  function toggleProfileMenu() {}
+  function closeValidationModal() { document.getElementById('validation-modal').classList.add('hidden'); }
+
+  function showBellNotification() {
+    const procedures = [
+      '🎯 Laksanakan tugas sesuai prosedur dan SOP yang telah ditetapkan.',
+      '📋 Pastikan semua laporan diisi dengan lengkap dan akurat.',
+      '✍️ Tanda tangani laporan setelah memastikan data sudah benar.',
+      '🔒 Jaga kerahasiaan dan keamanan data laporan.',
+      '⏰ Segera serahkan laporan kepada pimpinan sebelum batas waktu.',
+    ];
+    const msg = procedures[Math.floor(Math.random() * procedures.length)];
+    const el = document.createElement('div');
+    el.className = 'fixed top-20 right-4 w-full max-w-sm z-40';
+    el.innerHTML = `
+      <div class="bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-xl shadow-2xl border-l-4 border-orange-400 overflow-hidden animate-slideIn">
+        <div class="p-5">
+          <div class="flex items-start gap-3">
+            <div class="flex-shrink-0"><i data-lucide="bell" style="width:22px;height:22px;color:#FFC107;"></i></div>
+            <div class="flex-1">
+              <h3 class="font-bold text-base mb-1 flex items-center gap-2"><i data-lucide="alert-circle" style="width:16px;height:16px;"></i>Notifikasi Penting</h3>
+              <p class="text-sm leading-relaxed">"${msg}"</p>
+              <p class="text-xs text-blue-200 mt-2">— Dedek Aditia Ichsan Abadi</p>
+            </div>
+            <button onclick="this.closest('.fixed').remove()" class="flex-shrink-0 p-1 hover:bg-white/20 rounded-lg transition"><i data-lucide="x" style="width:18px;height:18px;"></i></button>
+          </div>
+        </div>
+        <div class="bg-black/20 px-5 py-3"><button onclick="this.closest('.fixed').remove()" class="w-full px-3 py-2 bg-white/20 hover:bg-white/30 rounded-lg text-sm font-medium transition">Tutup</button></div>
+      </div>`;
+    document.body.appendChild(el);
+    lucide.createIcons();
+    setTimeout(() => { if (el.parentNode) el.remove(); }, 8000);
+  }
+
+  function showDailyMotivation() {
+    const lastDate = localStorage.getItem('lastMotivationDate');
+    const today = new Date().toISOString().split('T')[0];
+    if (lastDate !== today) {
+      localStorage.setItem('lastMotivationDate', today);
+      const motivasi = MOTIVASI_LIST[Math.floor(Math.random() * MOTIVASI_LIST.length)];
+      const el = document.createElement('div');
+      el.className = 'fixed top-4 right-4 z-50 w-full max-w-sm animate-slideIn';
+      el.innerHTML = `
+        <div class="bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-2xl shadow-2xl p-6 border-l-4 border-orange-400">
+          <div class="flex items-start justify-between gap-4">
+            <div class="flex items-start gap-3 flex-1">
+              <div class="flex-shrink-0 mt-0.5"><i data-lucide="lightbulb" style="width:24px;height:24px;color:#FFC107;"></i></div>
+              <div><h3 class="font-bold text-lg mb-2">💪 Motivasi Harian</h3><p class="text-sm leading-relaxed">"${motivasi}"</p></div>
+            </div>
+            <button onclick="this.closest('.fixed').remove()" class="flex-shrink-0 p-1 hover:bg-white/20 rounded-lg transition"><i data-lucide="x" style="width:20px;height:20px;"></i></button>
+          </div>
+          <div class="mt-4"><button onclick="this.closest('.fixed').remove()" class="w-full px-3 py-2 bg-white/20 hover:bg-white/30 rounded-lg text-sm font-medium transition">Tutup</button></div>
+        </div>`;
+      document.body.appendChild(el);
+      lucide.createIcons();
+      setTimeout(() => { if (el.parentNode) el.remove(); }, 10000);
+    }
+  }
+
+  function updateDigitalClock() {
+    const now = new Date();
+    const t = document.getElementById('clock-time');
+    const d = document.getElementById('clock-date');
+    if (t) t.textContent = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}:${String(now.getSeconds()).padStart(2,'0')}`;
+    if (d) d.textContent = HARI[now.getDay()];
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    lucide.createIcons();
+    setupRoleCards();
+    initParticles();
+    updateDigitalClock();
+    setInterval(updateDigitalClock, 1000);
+    showDailyMotivation();
+  });
+</script>
+</body>
+</html>
